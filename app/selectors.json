@@ -1,0 +1,101 @@
+{
+  "_说明": "这里全是页面定位词。TikTok 改版后如果哪一步失败，改这里就行，不用动代码。带【待核】的是第一次实际运行时可能需要微调的。",
+  "file_input": "input[type='file']",
+  "caption": [
+    "css:div[contenteditable='true'][data-e2e='caption-editor']",
+    "css:div.public-DraftEditor-content[contenteditable='true']",
+    "css:div[contenteditable='true']"
+  ],
+  "add_sound": [
+    "Add sound",
+    "Añadir sonido",
+    "Agregar sonido",
+    "添加音乐",
+    "css:div[data-e2e='add_music']"
+  ],
+  "sound_search": [
+    "css:input[placeholder*='earch']",
+    "css:input[placeholder*='uscar']",
+    "css:input[placeholder*='搜索']",
+    "css:input[type='text']"
+  ],
+  "favorites_tab": [
+    "Favorites",
+    "Favoritos",
+    "收藏"
+  ],
+  "sound_result": [
+    "css:div[data-e2e='music-item']",
+    "css:[class*='music-item']",
+    "css:[class*='MusicItem']"
+  ],
+  "sound_confirm": [
+    "Use",
+    "Usar",
+    "使用",
+    "确定"
+  ],
+  "add_product": [
+    "Add product",
+    "Añadir producto",
+    "Agregar producto",
+    "Add link",
+    "添加商品",
+    "挂车"
+  ],
+  "product_search": [
+    "css:input[placeholder*='earch product']",
+    "css:input[placeholder*='producto']",
+    "css:input[placeholder*='搜索商品']",
+    "css:input[type='text']"
+  ],
+  "product_result": [
+    "css:div[data-e2e='product-item']",
+    "css:[class*='product-item']",
+    "css:[class*='ProductItem']"
+  ],
+  "product_confirm": [
+    "Add",
+    "Añadir",
+    "Confirm",
+    "确认",
+    "确定"
+  ],
+  "publish_btn": [
+    "Publish",
+    "Publicar",
+    "发布"
+  ],
+  "video_link": "css:a[href*='/video/']",
+
+  "_检测面板": "发布前 TikTok 会检测音乐版权/内容审核。用户选择「关掉照发」→ 检测到问题弹窗时自动点掉并继续发布。",
+  "check_panel_title": [
+    "Comprobaciones",
+    "Verificaciones",
+    "Revisión del contenido"
+  ],
+  "check_problem_mark": [
+    "Se han detectado problemas",
+    "problemas detectados",
+    "detectado un problema",
+    "se detectaron problemas",
+    "has detected",
+    "issues found",
+    "problems found"
+  ],
+  "check_ok_mark": [
+    "No se han detectado problemas",
+    "No se detectaron problemas",
+    "no problems",
+    "no issues"
+  ],
+  "check_continue_btn": [
+    "Publicar de todos modos",
+    "Publicar igualmente",
+    "Publish anyway",
+    "Publish regardless",
+    "Continuar de todos modos",
+    "Continue anyway",
+    "Seguir"
+  ]
+}

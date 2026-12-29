@@ -1,0 +1,11 @@
+app/data/
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+.env*
+.DS_Store
+wheels/
+*.mp4
+*.mov
+*.zip

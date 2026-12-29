@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BitPublisher 发布控制台</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --line:#e4e7ec; --txt:#1f2329; --sub:#6b7280;
+    --blue:#2f6bff; --green:#16a34a; --red:#dc2626; --orange:#ea8a00; --gray:#9ca3af;
+    --violet:#8b5cf6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--txt);padding:18px;font-size:14px}
+  .wrap{max-width:1200px;margin:0 auto}
+  h1{font-size:20px;margin-bottom:4px}
+  .sub{color:var(--sub);font-size:12px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field.grow{flex:1;min-width:260px}
+  label{font-size:12px;color:var(--sub)}
+  input[type=text],input[type=number],input[type=datetime-local],textarea,select{
+    border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px;font-family:inherit;background:#fff;color:var(--txt)}
+  textarea{resize:vertical;min-height:52px}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--blue)}
+  button{border:none;border-radius:6px;padding:8px 16px;font-size:13px;cursor:pointer;font-family:inherit}
+  .btn-p{background:var(--blue);color:#fff}
+  .btn-p:hover{background:#2257d6}
+  .btn-s{background:#eef1f6;color:var(--txt)}
+  .btn-s:hover{background:#e2e7ef}
+  .btn-d{background:#fdecec;color:var(--red)}
+  .btn-d:hover{background:#fbdcdc}
+  .btn-t{background:none;color:var(--blue);padding:2px 6px;font-size:12px}
+  .btn-t:hover{text-decoration:underline}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:#f8f9fb;color:var(--sub);font-weight:500;text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:6px 9px;border-bottom:1px solid #f0f2f5;vertical-align:middle}
+  tr:hover td{background:#fafbfd}
+  .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;white-space:nowrap}
+  .p-queued{background:#eef4ff;color:var(--blue)}
+  .p-running{background:#fff7e6;color:var(--orange)}
+  .p-done{background:#e9f9ef;color:var(--green)}
+  .p-failed{background:#fdecec;color:var(--red)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 14px;font-size:13px}
+  .chip b{font-size:16px}
+  .muted{color:var(--sub);font-size:12px}
+  .msg{margin-top:8px;font-size:13px;padding:8px 12px;border-radius:6px;display:none}
+  .msg.ok{display:block;background:#e9f9ef;color:var(--green)}
+  .msg.err{display:block;background:#fdecec;color:var(--red)}
+  .radio-line{display:flex;gap:18px;align-items:center;font-size:13px}
+  .radio-line label{color:var(--txt);font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer}
+  .hint{color:var(--sub);font-size:12px;margin-top:4px}
+  .empty{color:var(--gray);text-align:center;padding:22px 0}
+  .sticky-act{position:sticky;bottom:0;background:var(--card);padding-top:10px}
+  .scroll{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+  .scroll table th{position:sticky;top:0;background:#f8f9fb;z-index:1}
+  .link{color:var(--blue);word-break:break-all;font-size:12px}
+  .flexb{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  /* 多账号并发：点选式账号卡片 */
+  .accgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;max-height:150px;overflow:auto;padding:2px}
+  .acc-card{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;
+    border-radius:8px;padding:5px 11px;font-size:13px;cursor:pointer;user-select:none;transition:.12s}
+  .acc-card:hover{border-color:var(--blue);background:#f7f9ff}
+  .acc-card.on{border-color:var(--blue);background:#eef4ff}
+  .acc-card .tick{color:var(--blue);font-weight:700;width:12px}
+  .acc-card small{color:var(--sub);font-size:11px}
+  .badge-v{background:var(--violet);color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>BitPublisher 发布控制台</h1>
+  <div class="sub">多账号 · 标题 / 橱窗商品 / 音频 · 预约发布（按墨西哥城时间填写，首条也预约，提前上传到 TikTok）· 可批量并发</div>
+
+  <div class="card">
+    <div class="flexb">
+      <h2>📊 任务总览</h2>
+      <span class="muted" id="lastRef">—</span>
+    </div>
+    <div class="chips" id="chips">加载中…</div>
+    <div style="margin-top:12px">
+      <div class="muted" style="margin-bottom:6px;font-size:12px">📈 按账号分布（点击某账号可只看它的任务）</div>
+      <div class="accgrid" id="accStat">加载中…</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🚀 新建发布任务</h2>
+
+    <div class="row">
+      <div class="field grow">
+        <label>发布账号（比特窗口名，点选多个=批量并发发布）</label>
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:4px">
+          <input type="text" id="profFilter" placeholder="搜窗口名 / 序号" style="flex:1;min-width:160px" oninput="renderAccs(this.value)">
+          <button class="btn-s" onclick="loadProfiles()" title="重新读取比特窗口">🔄 刷新</button>
+        </div>
+        <span class="muted" id="profInfo" style="font-size:11px">—</span>
+        <div class="accgrid" id="accGrid">读取中…</div>
+        <div style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <button class="btn-s" onclick="toggleAllAcc(true)" style="padding:3px 10px;font-size:12px">全选</button>
+          <button class="btn-s" onclick="toggleAllAcc(false)" style="padding:3px 10px;font-size:12px">清空</button>
+          <span class="muted" id="accSelInfo" style="font-size:12px">已选 0 个账号</span>
+        </div>
+      </div>
+      <div class="field grow">
+        <label>视频文件夹路径</label>
+        <div style="display:flex;gap:8px">
+          <input type="text" id="folder" style="flex:1" value="" placeholder="请输入本机视频文件夹完整路径">
+          <button class="btn-s" onclick="loadFolder()">加载视频</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field grow">
+        <label>音频（收藏夹里的音乐名，下拉选一个）</label>
+        <div style="display:flex;gap:6px;align-items:center">
+          <select id="sound" style="flex:1">
+            <option value="">（视频原声，不挂音乐）</option>
+          </select>
+          <button class="btn-s" onclick="manageMusic()" title="添加/管理音乐库" style="padding:7px 10px">🎵 管理</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field grow">
+        <label>标题（可编辑；填了发布时用这个标题，留空则自动点 TikTok「Historial」历史话题）</label>
+        <input type="text" id="titleInput" style="flex:1" placeholder="例如：今天的好物分享 #好物 #TikTok">
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label>发布方式</label>
+        <div class="radio-line">
+          <label><input type="radio" name="mode" value="now" checked onchange="modeChange()"> 首条立即发布，后续按间隔预约</label>
+          <label><input type="radio" name="mode" value="sched" onchange="modeChange()"> 预约发布</label>
+        </div>
+      </div>
+      <div class="field" id="schedFields" style="display:none">
+        <label>预约开始（墨西哥当地时间）</label>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input type="datetime-local" id="startAt" style="flex:1">
+          <button type="button" class="btn-s" onclick="openCal()" title="打开日历选日期">📅 日历</button>
+        </div>
+        <div class="muted" id="mxClock" style="margin-top:4px;font-size:12px;color:#b45309"></div>
+      </div>
+      <div id="calPop" style="display:none;position:fixed;z-index:99;background:#fff;border:1px solid #ddd;border-radius:10px;padding:8px 10px;box-shadow:0 8px 30px rgba(0,0,0,.25)"></div>
+      <div class="field" id="ivalFields">
+        <label>每条间隔（分钟）</label>
+        <input type="number" id="ival" value="20" min="1" style="width:110px">
+      </div>
+      <div class="field" style="align-self:flex-end">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding-bottom:8px">
+          <input type="checkbox" id="aiGen" checked style="width:16px;height:16px">
+          <span>AI 生成内容（发布时自动打开 TikTok 的「Contenido generado por IA」开关）</span>
+        </label>
+      </div>
+    </div>
+    <div class="hint" id="schedHint" style="display:none"></div>
+
+    <div class="row" style="margin-top:12px">
+      <div class="field grow">
+        <label>视频清单（勾选要发的；每条可填各自的橱窗商品链接）</label>
+        <div style="display:flex;gap:8px;margin-bottom:6px">
+          <input type="text" id="commonProduct" style="flex:1" placeholder="统一商品链接（填了会覆盖下面所有勾选行）">
+          <button class="btn-s" onclick="applyCommon()">应用到勾选行</button>
+          <button class="btn-s" onclick="toggleAll()">全选 / 全不选</button>
+        </div>
+        <div class="scroll">
+          <table id="fileTable">
+            <thead><tr><th style="width:36px">✓</th><th style="width:30%">视频文件（点「预览」查看）</th><th>橱窗商品链接</th><th style="width:150px">预约时间（墨）</th><th style="width:56px">预览</th></tr></thead>
+            <tbody id="fileBody"><tr><td colspan="4" class="empty">先点「加载视频」</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="sticky-act">
+      <button class="btn-p" id="submitBtn" onclick="submitBatch()">➕ 加入发布队列</button>
+      <span class="muted" id="selInfo">未选择视频</span>
+      <span class="muted" id="conInfo" style="margin-left:10px"></span>
+      <div class="msg" id="submitMsg"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📅 预约时间表（即将自动发布）</h2>
+    <div class="scroll" style="max-height:240px">
+      <table>
+        <thead><tr><th style="width:150px">墨西哥时间</th><th style="width:150px">北京时间</th><th style="width:90px">账号</th><th>视频</th></tr></thead>
+        <tbody id="schedBody"><tr><td colspan="4" class="empty">加载中…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="flexb">
+      <h2>📋 队列与结果</h2>
+      <div>
+        <button class="btn-s" onclick="refresh()">🔄 刷新</button>
+        <button class="btn-s" onclick="retryAllFailed()">♻️ 重试全部失败</button>
+        <button class="btn-s" onclick="clearAll()">🗑 清空队列</button>
+      </div>
+    </div>
+    <div style="margin:10px 0 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+      <span class="muted" style="font-size:12px">按账号筛选：</span>
+      <span class="acc-card ${filterAcc==='all'?'on':''}" id="filAll" onclick="setFilterAcc('all')">全部</span>
+      <span id="filAccs"></span>
+    </div>
+    <div class="scroll" style="max-height:520px">
+      <table>
+        <thead><tr><th>视频</th><th>账号</th><th>状态</th><th>预约（墨）</th><th>结果 / 信息</th><th style="width:110px">操作</th></tr></thead>
+        <tbody id="taskBody"><tr><td colspan="6" class="empty">加载中…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 飞书表格驱动（并发控制台的另一个入口，折叠展示） -->
+  <div class="card" style="border:1px solid var(--violet)">
+    <h2>📤 飞书表格驱动（可选自动入口）<span class="pill badge-v" id="feishuBadge">未启用</span></h2>
+    <div class="row">
+      <div class="field" style="width:200px"><label>App ID</label><input type="text" id="fsAppId" placeholder="cli_xxx"></div>
+      <div class="field" style="width:240px"><label>App Secret</label><input type="text" id="fsAppSecret" placeholder="应用密钥"></div>
+      <div class="field" style="width:230px"><label>Base ID</label><input type="text" id="fsBaseId" placeholder="/base/ 后"></div>
+      <div class="field" style="width:230px"><label>Table ID</label><input type="text" id="fsTableId" placeholder="/table/ 后"></div>
+    </div>
+    <div class="flexb">
+      <div style="display:flex;gap:12px;align-items:center">
+        <label class="flexb" style="gap:5px;font-size:13px;cursor:pointer;color:var(--txt)"><input type="checkbox" id="fsEnabled" style="width:16px;height:16px"> 启用飞书轮询</label>
+        <label style="font-size:12px;color:var(--sub)">间隔(秒)</label>
+        <input type="number" id="fsInterval" value="60" min="15" style="width:80px">
+        <button class="btn-s" onclick="saveFeishu()">保存并重启</button>
+        <button class="btn-s" onclick="loadFeishuStatus()">刷新状态</button>
+      </div>
+      <span class="muted" id="fsStatusMsg"></span>
+    </div>
+    <div class="hint">飞书表格里把状态改成「确认发布」，脚本后台自动发布；结果写回表格。字段见 docs/飞书表格字段方案.md。</div>
+  </div>
+</div>
+
+<script>
+let FILES = [];      // [{name, path, product, checked}]
+let PROFILES = [];   // 比特浏览器现有窗口 [{name, seq, id, value, country}]
+let ACCS = [];       // 选中的账号 {name, value}
+let state = null;
+let filterAcc = 'all';   // 队列按账号筛选
+
+const $ = id => document.getElementById(id);
+const esc = s => (s??'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MX_OFF = 14;   // 北京 = 墨西哥 + 14 小时
+
+// ---------- 多账号并发：读取比特浏览器全部窗口，chips 多选 ----------
+async function loadProfiles(){
+  try{
+    const d = await (await fetch('/api/profiles')).json();
+    PROFILES = d.list || [];
+    renderAccs($('profFilter') ? $('profFilter').value : '');
+    $('profInfo').textContent = d.ok
+      ? `已读到 ${PROFILES.length} 个窗口`
+      : `⚠ ${d.error||'读取失败'}`;
+  }catch(e){
+    $('profInfo').textContent = '⚠ 读取比特窗口失败：'+e;
+  }
+}
+function renderAccs(kw){
+  kw = (kw||'').trim().toLowerCase();
+  const list = PROFILES.filter(p => !kw
+    || String(p.name).toLowerCase().includes(kw)
+    || String(p.seq)===kw || String(p.seq).includes(kw));
+  const on = new Set(ACCS.map(a=>a.value));
+  $('accGrid').innerHTML = list.length
+    ? list.map(p=>{
+        const val = p.value || p.name;
+        const isOn = on.has(val);
+        return `<span class="acc-card ${isOn?'on':''}" onclick="toggleAcc('${esc(val)}','${esc(p.name)}')">
+          <span class="tick">${isOn?'✓':''}</span>
+          <b>${esc(p.name)}</b><small>#${esc(p.seq)}${p.country?` · ${esc(p.country)}`:''}</small>
+        </span>`;
+      }).join('')
+    : '<span class="muted">（没匹配的窗口）</span>';
+  updateAccInfo();
+}
+function toggleAcc(val,name){
+  const i = ACCS.findIndex(a=>a.value===val);
+  if(i>=0) ACCS.splice(i,1); else ACCS.push({value:val, name});
+  renderAccs($('profFilter').value);
+}
+function toggleAllAcc(on){
+  ACCS = on ? PROFILES.map(p=>({value:p.value||p.name, name:p.name})) : [];
+  renderAccs($('profFilter').value);
+}
+function updateAccInfo(){
+  $('accSelInfo').textContent = `已选 ${ACCS.length} 个账号`;
+  const con = $('conInfo');
+  const n = FILES.filter(f=>f.checked).length;
+  con.textContent = (ACCS.length && n) ? `→ 将并发发布 ${ACCS.length*n} 条（${n} 视频 × ${ACCS.length} 账号）` : '';
+}
+
+// ---------- 预约时间 ----------
+// 墨西哥（Mexico City）时区为 UTC-6（无夏令时）。datetime-local 无时区，
+// 用户输入的是墨西哥当地时间，转 Unix 秒 = 当作 UTC 再加 6 小时。
+function fmtMX(epoch){
+  if(!epoch) return '—';
+  const d = new Date((epoch - 6*3600)*1000);   // Unix秒(UTC) 减 6 小时 = 墨西哥当地
+  const p = n => String(n).padStart(2,'0');
+  return `${d.getUTCFullYear()}-${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+function modeChange(){
+  const sched = document.querySelector('input[name=mode]:checked').value==='sched';
+  $('schedFields').style.display = sched?'':'none';
+  $('schedHint').style.display = sched?'':'none';
+  if(sched){ updateMxClock(); updateTimes(); }
+  renderFiles();
+}
+// 实时墨西哥时间（UTC-6，无夏令时）：点「预约发布」时每秒刷新显示
+function updateMxClock(){
+  const el = $('mxClock'); if(!el) return;
+  const mx = new Date(Date.now() - 6*3600*1000);
+  const p = n => String(n).padStart(2,'0');
+  const w = ['日','一','二','三','四','五','六'][mx.getUTCDay()];
+  el.textContent = `🕐 当前墨西哥时间：${mx.getUTCFullYear()}-${p(mx.getUTCMonth()+1)}-${p(mx.getUTCDate())} ${p(mx.getUTCHours())}:${p(mx.getUTCMinutes())}:${p(mx.getUTCSeconds())}（周${w}，实时）`;
+}
+function schedEpochs(){
+  const v = $('startAt').value;
+  if(!v) return null;
+  // 输入是墨西哥当地时间：当作 UTC 解析，再加 6 小时得到真实 Unix 秒
+  const raw = Date.parse(v+'Z')/1000 + 6*3600;
+  if(!Number.isFinite(raw)) return null;
+  const start = Math.ceil(raw/300)*300;
+  const ival = (parseInt($('ival').value)||20)*60;
+  return {start, ival};
+}
+function updateTimes(){
+  const s = schedEpochs();
+  const hint = $('schedHint');
+  if(!s){ hint.textContent='⚠ 请先选预约开始时间'; hint.style.display=''; return; }
+  const n = FILES.filter(f=>f.checked).length;
+  hint.textContent = `共 ${n} 条：首条墨西哥时间 ${fmtMX(s.start)}（向上取整至 5 分钟），之后每 ${$('ival').value} 分钟一条（即为 TikTok 显示的墨西哥当地时间）`;
+}
+// 日历弹窗（2026-10-31 用户要求：格式同 TikTok 月历——西语月份标题、Dom..Sáb 星期表头、可翻月）
+const _MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+let _calY=null,_calM=null;
+function closeCal(){ $('calPop').style.display='none'; }
+function openCal(){
+  const v=$('startAt').value;
+  let y,m;
+  if(v && /^\d{4}-\d{2}/.test(v)){ y=+v.slice(0,4); m=+v.slice(5,7)-1; }
+  else{ const b=new Date(Date.now()-6*3600*1000); y=b.getUTCFullYear(); m=b.getUTCMonth(); }
+  _calY=y; _calM=m;
+  const r=$('startAt').getBoundingClientRect();
+  const pop=$('calPop');
+  pop.style.left=r.left+'px'; pop.style.top=(r.bottom+4)+'px';
+  pop.style.display='block';
+  renderCal();
+}
+function renderCal(){
+  const first=new Date(Date.UTC(_calY,_calM,1));
+  const startDow=first.getUTCDay();
+  const days=new Date(Date.UTC(_calY,_calM+1,0)).getUTCDate();
+  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  const p=n=>String(n).padStart(2,'0');
+  const today=new Date(Date.now()-6*3600*1000);
+  const isToday=(y,m,d)=>y===today.getUTCFullYear()&&m===today.getUTCMonth()&&d===today.getUTCDate();
+  let h=`<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 2px;font-weight:700;color:#111">
+    <button type="button" class="btn-s" onclick="calMove(-1)" title="上月">‹</button>
+    <span style="font-size:14px">${cap(_MESES[_calM])} ${_calY}</span>
+    <button type="button" class="btn-s" onclick="calMove(1)" title="下月">›</button></div>
+    <table style="border-collapse:collapse;margin:2px auto"><tr>${['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].map(w=>`<th style="padding:2px 6px;font-size:11px;color:#888;font-weight:400">${w}</th>`).join('')}</tr>`;
+  let cells='';
+  for(let i=0;i<startDow;i++) cells+='<td></td>';
+  for(let d=1;d<=days;d++){
+    const t=isToday(_calY,_calM,d);
+    cells+=`<td style="padding:2px"><button type="button" class="btn-s" style="min-width:32px;padding:2px;${t?'border:1px solid #b45309;color:#b45309;font-weight:700':''}" onclick="calPick(${d})">${d}</button></td>`;
+    if((startDow+d)%7===0 && d<days) cells+='</tr><tr>';
+  }
+  h+=`<tr>${cells}</tr></table>
+    <div style="text-align:center;margin-top:4px"><button type="button" class="btn-s" onclick="closeCal()">关闭</button></div>`;
+  $('calPop').innerHTML=h;
+}
+function calMove(dm){
+  _calM+=dm;
+  if(_calM<0){ _calM=11; _calY--; }
+  if(_calM>11){ _calM=0; _calY++; }
+  renderCal();
+}
+function calPick(d){
+  const v=$('startAt').value;
+  const p=n=>String(n).padStart(2,'0');
+  let time='20:00';
+  if(v && v.includes('T')){ const t=v.split('T')[1]||''; if(t) time=t; }
+  $('startAt').value=`${_calY}-${p(_calM+1)}-${p(d)}T${time}`;
+  $('calPop').style.display='none';
+  renderFiles(); updateTimes();
+}
+
+// ---------- 视频清单 ----------
+function loadFolder(){
+  const path = $('folder').value.trim();
+  if(!path) return;
+  fetch('/api/folder?path='+encodeURIComponent(path)+'&recursive=1').then(r=>r.json()).then(d=>{
+    if(!d.ok){ showMsg('submitMsg', d.error||'读取失败', false); return; }
+    FILES = d.files.map(f=>({name:f.name, rel:f.rel||f.name, path:f.path, checked:false, product:''}));
+    renderFiles();
+    showMsg('submitMsg', `✅ 递归扫描到 ${FILES.length} 个视频`, true);
+  }).catch(e=>showMsg('submitMsg','请求失败：'+e,false));
+}
+function renderFiles(){
+  const tb = $('fileBody');
+  if(!FILES.length){ tb.innerHTML='<tr><td colspan="5" class="empty">该文件夹没找到 mp4 视频（视频在多层子目录里也能扫到）</td></tr>'; updateSel(); return; }
+  const s = document.querySelector('input[name=mode]:checked').value==='sched' ? schedEpochs() : null;
+  let selectedIndex=0;
+  tb.innerHTML = FILES.map((f,i)=>{
+    let t='—';
+    if(s && f.checked){ t = fmtMX(s.start + selectedIndex++*s.ival); }
+    return `<tr>
+      <td><input type="checkbox" ${f.checked?'checked':''} onchange="FILES[${i}].checked=this.checked;renderFiles()"></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <img id="thumb-${i}" alt="" style="width:60px;height:60px;border-radius:5px;background:rgba(0,0,0,.18);object-fit:cover;flex:0 0 auto" />
+          <div>
+            <div><span class="vname">${esc(f.name)}</span></div>
+            <div class="muted" style="font-size:11px;color:var(--gray)" title="${esc(f.path)}">${esc(f.rel)}</div>
+          </div>
+        </div>
+      </td>
+      <td><input type="text" class="prod-${i}" value="${esc(f.product||'')}" placeholder="商品的橱窗链接（可留空=不挂车）" style="width:100%" oninput="FILES[${i}].product=this.value"></td>
+      <td class="muted">${t}</td>
+      <td><button class="btn-t" onclick="previewVideo(${i})">预览</button></td></tr>`;
+  }).join('');
+  updateSel();
+  loadThumbs();
+}
+// ---------- 视频缩略图：用隐藏 video 取首帧画到 canvas ----------
+let _thumbVideo = null;
+let _thumbQueue = [];
+let _thumbBusy = false;
+function loadThumbs(){
+  _thumbQueue = FILES.map((_,i)=>i);
+  _thumbNext();
+}
+function _thumbNext(){
+  if(_thumbBusy) return;
+  if(!_thumbQueue.length){ if(_thumbVideo){ _thumbVideo.src=''; } return; }
+  const i = _thumbQueue.shift();
+  const f = FILES[i];
+  if(!_thumbVideo){
+    _thumbVideo = document.createElement('video');
+    _thumbVideo.preload='auto';
+    _thumbVideo.muted=true;
+    _thumbVideo.crossOrigin='anonymous';
+    _thumbVideo.style.display='none';
+    document.body.appendChild(_thumbVideo);
+  }
+  _thumbBusy = true;
+  let timed=false;
+  const done = ()=>{ clearTimeout(_thumbTimer); _thumbVideo.onloadedmetadata=null; _thumbVideo.onseeked=null; _thumbVideo.onerror=null; _thumbBusy=false; _thumbNext(); };
+  let _thumbTimer = setTimeout(done, 9000); // 超时保护，避免坏视频卡住队列
+  _thumbVideo.onerror = done;
+  _thumbVideo.onloadedmetadata = ()=>{
+    try{ _thumbVideo.currentTime = 0.05; }catch(e){ done(); }
+  };
+  _thumbVideo.onseeked = ()=>{
+    try{
+      const c = document.createElement('canvas');
+      const vw=_thumbVideo.videoWidth||320, vh=_thumbVideo.videoHeight||320;
+      c.width=vw; c.height=vh;
+      c.getContext('2d').drawImage(_thumbVideo,0,0,vw,vh);
+      const img = document.getElementById('thumb-'+i);
+      if(img) img.src = c.toDataURL('image/jpeg',0.72);
+    }catch(e){}
+    done();
+  };
+  _thumbVideo.src = '/api/video?path='+encodeURIComponent(f.path);
+  _thumbVideo.load();
+  _thumbVideo.play().catch(()=>{}); // 解锁媒体，确保能取到帧
+}
+let PREV_DOM = null;
+function previewVideo(i){
+  const f = FILES[i];
+  if(!PREV_DOM){
+    PREV_DOM = document.createElement('div');
+    PREV_DOM.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:999;display:flex;align-items:center;justify-content:center;';
+    PREV_DOM.innerHTML = '<div style="background:#fff;border-radius:10px;padding:10px;max-width:92vw;max-height:92vh;box-shadow:0 10px 40px rgba(0,0,0,.3)"><video controls autoplay style="max-width:85vw;max-height:80vh;border-radius:8px;display:block"></video><div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="muted" style="font-size:12px;word-break:break-all" id="prevName"></span><button class="btn-s" onclick="closePreview()">关闭</button></div></div>';
+    PREV_DOM.querySelector('.btn-s').onclick = closePreview;
+    PREV_DOM.addEventListener('click', e=>{ if(e.target===PREV_DOM) closePreview(); });
+    document.body.appendChild(PREV_DOM);
+  }
+  const v = PREV_DOM.querySelector('video');
+  v.src = '/api/video?path='+encodeURIComponent(f.path);
+  v.play().catch(()=>{});
+  PREV_DOM.querySelector('#prevName').textContent = f.rel;
+  PREV_DOM.style.display = 'flex';
+}
+function closePreview(){
+  if(PREV_DOM){ PREV_DOM.querySelector('video').pause(); PREV_DOM.style.display='none'; }
+}
+function updateSel(){
+  const n = FILES.filter(f=>f.checked).length;
+  $('selInfo').textContent = `已选 ${n} / ${FILES.length} 条`;
+  updateAccInfo();
+  if(document.querySelector('input[name=mode]:checked').value==='sched') updateTimes();
+}
+function toggleAll(){
+  const any = FILES.some(f=>f.checked);
+  FILES.forEach(f=>f.checked=!any);
+  renderFiles();
+}
+function applyCommon(){
+  const v = $('commonProduct').value.trim();
+  FILES.forEach(f=>{ if(f.checked) f.product=v; });
+  renderFiles();
+}
+
+// ---------- 提交：多账号并发，每个账号各发一批 ----------
+async function submitBatch(){
+  const sel = FILES.filter(f=>f.checked);
+  if(!sel.length) return showMsg('submitMsg','先勾选要发的视频',false);
+  if(!ACCS.length) return showMsg('submitMsg','至少选一个发布账号',false);
+  const title = $('titleInput').value.trim();  // 可编辑标题：填了用这个标题，留空自动点 Historial
+  const sched = document.querySelector('input[name=mode]:checked').value==='sched';
+  let start=null, ival=0;
+  if(sched){
+    const s = schedEpochs();
+    if(!s) return showMsg('submitMsg','请先选预约开始时间',false);
+    start = s.start; ival = s.ival;
+    if(!Number.isInteger(Number($('ival').value)) || Number($('ival').value)<5 || Number($('ival').value)%5)
+      return showMsg('submitMsg','预约间隔请填 5 的正整数倍（分钟）',false);
+    if(start <= Date.now()/1000 + 16*60)
+      return showMsg('submitMsg','预约请预留超过 16 分钟',false);
+  }
+  const sound = $('sound').value.trim();
+  const aiGen = $('aiGen').checked;
+  const interval_min = parseInt($('ival').value)||20;
+  const items = sel.map((f,i)=>({video_path:f.path, video_name:f.name,
+                                  product:(f.product||'').trim(),
+                                  schedule_at: sched? start + i*ival : 0}));
+
+  const btn = $('submitBtn'); btn.disabled = true;
+  let okCnt=0, errCnt=0, errMsg='';
+  // 并发：每个账号提交同一批 items，后端按账号并发执行（互不阻塞）
+  for(const acc of ACCS){
+    try{
+      const r = await fetch('/api/tasks/batch',{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ profile: acc.value, title, sound, ai_generated: aiGen,
+                               mode: sched?'sched':'now', schedule_start: sched? start : 0, interval: ival,
+                               interval_min, items })
+      });
+      const d = await r.json();
+      if(d.ok) okCnt += d.count;
+      else { errCnt++; errMsg = d.error || '提交失败'; }
+    }catch(e){ errCnt++; errMsg = String(e); }
+  }
+  btn.disabled = false;
+  if(okCnt) showMsg('submitMsg', `✅ 已并发加入 ${okCnt} 条任务（${ACCS.length} 个账号 × ${sel.length} 条）`+(sched?'（现在上传，按预约时间发布）':''), true);
+  else showMsg('submitMsg', '❌ 全部失败：' + errMsg, false);
+  if(okCnt){
+    FILES.forEach(f=>f.checked=false); renderFiles();
+    refresh();
+  }
+}
+
+function showMsg(id,txt,ok){
+  const el=$(id); el.textContent=txt; el.className='msg '+(ok?'ok':'err');
+  setTimeout(()=>{el.className='msg'},10000);
+}
+
+// ---------- 状态刷新 ----------
+async function refresh(){
+  try{
+    const d = await (await fetch('/api/state')).json();
+    state = d;
+    renderChips(); renderSchedule(); renderTasks();
+    const filAccs = $('filAccs'); if(filAccs) filAccs.innerHTML = renderFilterChips();
+    $('lastRef').textContent = '刷新于 '+new Date().toLocaleTimeString('zh-CN');
+  }catch(e){
+    $('chips').innerHTML = '<span class="chip" style="color:var(--red)">⚠ 发布服务未启动（127.0.0.1:8765 连不上）</span>';
+  }
+}
+function schedOf(t){
+  const m = /墨西哥时间\s*(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})/.exec(t.link||'');
+  return m ? m[1] : '';
+}
+function renderSchedule(){
+  const rows = (state.tasks||[]).map(t=>({t, mx:schedOf(t)}))
+    .filter(x=>x.mx).sort((a,b)=>a.mx.localeCompare(b.mx));
+  const tb = $('schedBody');
+  if(!rows.length){ tb.innerHTML = '<tr><td colspan="4" class="empty">暂无预约任务（已发的看下面队列）</td></tr>'; return; }
+  tb.innerHTML = rows.map(({t,mx})=>{
+    const bj = new Date(new Date(mx.replace(' ','T')+':00Z').getTime() + MX_OFF*3600*1000);
+    const p = n=>String(n).padStart(2,'0');
+    const bjs = `${bj.getUTCFullYear()}-${p(bj.getUTCMonth()+1)}-${p(bj.getUTCDate())} ${p(bj.getUTCHours())}:${p(bj.getUTCMinutes())}`;
+    return `<tr><td>${mx}</td><td class="muted">${bjs}</td><td>${esc(t.profile||'—')}</td><td>${esc(t.video_name)}</td></tr>`;
+  }).join('');
+}
+function renderChips(){
+  const ts = state.tasks||[];
+  const c = {queued:0,running:0,done:0,failed:0};
+  ts.forEach(t=>c[t.status]=(c[t.status]||0)+1);
+  $('chips').innerHTML = `
+    <span class="chip">总计 <b>${ts.length}</b></span>
+    <span class="chip"><b style="color:var(--blue)">${c.queued||0}</b> 排队中</span>
+    <span class="chip"><b style="color:var(--orange)">${c.running||0}</b> 正在发布</span>
+    <span class="chip"><b style="color:var(--green)">${c.done||0}</b> 成功</span>
+    <span class="chip"><b style="color:var(--red)">${c.failed||0}</b> 失败</span>`;
+  renderAccStat();
+}
+function renderAccStat(){
+  // 按账号聚合：每账号 成功/失败/排队/发布中 数量；点卡片切换队列筛选
+  const ts = state.tasks||[];
+  const groups = {};
+  ts.forEach(t=>{
+    const pf = t.profile || '未指定';
+    if(!groups[pf]) groups[pf] = {queued:0,running:0,done:0,failed:0,total:0};
+    const g = groups[pf];
+    g[t.status] = (g[t.status]||0)+1; g.total++;
+  });
+  const accs = Object.keys(groups).sort();
+  const box = $('accStat');
+  if(!accs.length){ box.innerHTML = '<span class="muted">暂无任务</span>'; return; }
+  box.innerHTML = accs.map(pf=>{
+    const g = groups[pf];
+    const isActive = filterAcc === pf;
+    return `<span class="acc-card ${isActive?'on':''}" onclick="setFilterAcc('${esc(pf)}')" title="点击只看这个账号的任务">
+      <span class="tick">${isActive?'✓':''}</span>
+      <b>${esc(pf)}</b>
+      <small style="white-space:nowrap">总${g.total} · <span style="color:var(--green)">成${g.done||0}</span> · <span style="color:var(--red)">败${g.failed||0}</span> · <span style="color:var(--orange)">发${g.running||0}</span> · 排${g.queued||0}</small>
+    </span>`;
+  }).join('');
+}
+function setFilterAcc(v){
+  filterAcc = v;
+  renderAccStat(); renderTasks();
+  const filAll = $('filAll'); const filAccs = $('filAccs');
+  if(filAll) filAll.className = 'acc-card ' + (filterAcc==='all'?'on':'');
+  if(filAccs) filAccs.innerHTML = renderFilterChips();
+}
+function renderFilterChips(){
+  const ts = state.tasks||[];
+  const accs = [...new Set(ts.map(t=>t.profile||'未指定'))].sort();
+  return accs.map(pf=>`<span class="acc-card ${filterAcc===pf?'on':''}" onclick="setFilterAcc('${esc(pf)}')">${esc(pf)}</span>`).join('');
+}
+function renderTasks(){
+  let ts = (state.tasks||[]).slice().sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''));
+  if(filterAcc !== 'all') ts = ts.filter(t=>(t.profile||'未指定')===filterAcc);
+  const nameMap = {queued:'排队',running:'发布中',done:'成功',failed:'失败'};
+  $('taskBody').innerHTML = ts.map(t=>{
+    const st = t.status||'queued';
+    const info = esc((t.link||t.message||'').slice(0,150)) || '—';
+    return `<tr>
+      <td>${esc(t.video_name)}</td>
+      <td>${esc(t.profile||'—')}</td>
+      <td><span class="pill p-${st}">${nameMap[st]||st}</span></td>
+      <td class="muted">${t.immediate?'<span style="color:var(--green);font-weight:600">立即发布</span>':(fmtMX(t.schedule_at))}</td>
+      <td style="max-width:420px"><span class="${st==='done'?'link':''}">${info}</span></td>
+      <td>
+        ${st==='failed'?`<button class="btn-t" onclick="retryTask('${t.id}')">重试</button>`:''}
+        ${st!=='running'?`<button class="btn-t" style="color:var(--red)" onclick="delTask('${t.id}')">删除</button>`:''}
+      </td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="empty">队列是空的</td></tr>';
+}
+async function retryTask(id){ await fetch(`/api/tasks/${id}/retry`,{method:'POST'}); refresh(); }
+async function delTask(id){ if(!confirm('确定从队列删除这条任务？')) return; await fetch(`/api/tasks/${id}`,{method:'DELETE'}); refresh(); }
+async function retryAllFailed(){
+  if(!confirm('把所有失败的任务重新排队发布？')) return;
+  await fetch('/api/queue/retry-failed',{method:'POST'}); refresh();
+}
+async function clearAll(){
+  const n = (state && state.tasks) ? state.tasks.length : 0;
+  if(!n){ alert('队列已经是空的'); return; }
+  if(!confirm(`确定清空队列里的全部 ${n} 条任务？\n（只删本地记录，已经发出去或已预约到 TikTok 的不会撤回）`)) return;
+  for(const id of state.tasks.map(t=>t.id)){ await fetch(`/api/tasks/${id}`,{method:'DELETE'}); }
+  refresh();
+}
+
+// ---------- 飞书表格驱动 ----------
+async function loadFeishuStatus(){
+  try{
+    const r = await (await fetch('/api/feishu/status')).json();
+    const badge = $('feishuBadge');
+    badge.textContent = r.enabled && r.running ? '运行中' : (r.enabled ? '已配置·未运行' : '未启用');
+    badge.style.background = (r.enabled && r.running) ? 'var(--violet)' : '#ccc';
+    const st = await (await fetch('/api/state')).json();
+    if(!$('fsAppId').value) $('fsAppId').value = st.settings.feishu_app_id || '';
+    $('fsStatusMsg').textContent =
+      (r.last_sync ? `上次同步 ${r.last_sync} · 本轮入队 ${r.last_count} 条` : '尚未同步')
+      + (r.last_error ? ` · ❌ ${r.last_error}` : '');
+  }catch(e){ $('fsStatusMsg').textContent = '读取状态失败：'+e; }
+}
+async function saveFeishu(){
+  const fd = new FormData();
+  fd.append('app_id', $('fsAppId').value.trim());
+  fd.append('app_secret', $('fsAppSecret').value.trim());
+  fd.append('base_id', $('fsBaseId').value.trim());
+  fd.append('table_id', $('fsTableId').value.trim());
+  fd.append('enabled', $('fsEnabled').checked ? 'true' : 'false');
+  fd.append('interval_sec', $('fsInterval').value || '60');
+  const r = await (await fetch('/api/feishu/config',{method:'POST',body:fd})).json();
+  $('fsStatusMsg').textContent = r.ok ? '✅ 已保存，飞书轮询已重启' : '❌ '+(r.error||'失败');
+  loadFeishuStatus();
+}
+
+// ---------- 收藏夹音乐库（下拉选一个）----------
+async function loadMusics(){
+  try{
+    const r = await (await fetch('/api/musics')).json();
+    const sel = $('sound');
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">（视频原声，不挂音乐）</option>'
+      + (r.list||[]).map(m=>`<option value="${esc(m.name)}">${esc(m.name)}</option>`).join('');
+    if(prev && [...sel.options].some(o=>o.value===prev)) sel.value = prev;
+  }catch(e){}
+}
+function manageMusic(){
+  if(!window._mBox){
+    const b = document.createElement('div');
+    b.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:999;display:flex;align-items:center;justify-content:center;';
+    b.innerHTML = `<div style="background:#fff;border-radius:10px;padding:18px;width:420px;max-width:92vw;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+      <h2 style="font-size:16px;margin-bottom:12px">🎵 收藏夹音乐库</h2>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <input type="text" id="newMusic" placeholder="输入音乐名，如 tiktok009dong" style="flex:1">
+        <button class="btn-p" onclick="addMusic()">添加</button>
+      </div>
+      <div id="musicList" style="max-height:260px;overflow:auto"></div>
+      <div style="margin-top:12px;text-align:right"><button class="btn-s" onclick="closeMusic()">关闭</button></div>
+    </div>`;
+    b.addEventListener('click', e=>{ if(e.target===b) closeMusic(); });
+    document.body.appendChild(b);
+    window._mBox = b;
+  }
+  window._mBox.style.display='flex';
+  renderMusicList();
+}
+function closeMusic(){ if(window._mBox){ window._mBox.style.display='none'; } }
+async function addMusic(){
+  const v = $('newMusic').value.trim();
+  if(!v) return;
+  const fd = new FormData(); fd.append('name', v);
+  await fetch('/api/musics', {method:'POST', body:fd});
+  $('newMusic').value='';
+  renderMusicList(); loadMusics();
+}
+async function renderMusicList(){
+  const r = await (await fetch('/api/musics')).json();
+  const list = r.list||[];
+  const box = $('musicList');
+  if(!list.length){ box.innerHTML = '<div class="muted">还没有音乐，先添加几个收藏夹音乐名</div>'; return; }
+  box.innerHTML = list.map(m=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 4px;border-bottom:1px solid #f0f2f5">
+    <span>${esc(m.name)}</span>
+    <button class="btn-t" style="color:var(--red)" onclick="delMusic('${m.id}')">删除</button>
+  </div>`).join('');
+}
+async function delMusic(mid){
+  if(!confirm('删除这个音乐？')) return;
+  await fetch('/api/musics/'+mid, {method:'DELETE'});
+  renderMusicList(); loadMusics();
+}
+
+// ---------- 初始化 ----------
+$('ival').addEventListener('change', renderFiles);
+$('startAt').addEventListener('change', renderFiles);
+modeChange();
+(function initStart(){
+  // 默认预约时间 = 墨西哥当前时间 + 30 分钟
+  const now = new Date();
+  const mxNow = new Date(now.getTime() - 6*3600*1000); // UTC → 墨西哥(UTC-6)
+  const p = n => String(n).padStart(2,'0');
+  const d = new Date(mxNow.getTime() + 30*60*1000);
+  $('startAt').value = `${d.getUTCFullYear()}-${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())}T${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+})();
+refresh();
+loadProfiles();
+loadFeishuStatus();
+loadMusics();
+setInterval(refresh, 6000);
+setInterval(updateMxClock, 1000);
+setInterval(loadProfiles, 300000);
+setInterval(loadFeishuStatus, 10000);
+setInterval(loadMusics, 20000);
+</script>
+</body>
+</html>
